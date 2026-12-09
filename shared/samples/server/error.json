@@ -1,0 +1,10 @@
+{
+  "t": "error",
+  "code": "busy",
+  "message": "Kitchen iPad is already in a call.",
+  "key": "end.busy",
+  "params": {
+    "name": "Kitchen iPad",
+    "target": "a41d07c95e2b8f63"
+  }
+}

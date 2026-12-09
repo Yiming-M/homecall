@@ -1,0 +1,6 @@
+{
+  "t": "error",
+  "code": "upgrade_required",
+  "message": "This version of HomeCall is too old for the host Mac. Update it to continue.",
+  "key": "err.upgradeRequired"
+}

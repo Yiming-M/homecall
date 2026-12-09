@@ -1,0 +1,10 @@
+{
+  "t": "rtc.ice",
+  "callId": "kX3v9QpL2mTa",
+  "candidate": {
+    "candidate": "candidate:842163049 1 udp 1677729535 100.64.0.20 52311 typ srflx raddr 0.0.0.0 rport 0 generation 0 ufrag Hq3e network-id 1",
+    "sdpMid": "0",
+    "sdpMLineIndex": 0,
+    "usernameFragment": "Hq3e"
+  }
+}

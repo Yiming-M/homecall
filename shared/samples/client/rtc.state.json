@@ -1,0 +1,14 @@
+{
+  "t": "rtc.state",
+  "callId": "kX3v9QpL2mTa",
+  "state": "connected",
+  "path": {
+    "localType": "host",
+    "remoteType": "host",
+    "protocol": "udp",
+    "localAddress": "100.64.0.20",
+    "remoteAddress": "100.64.0.30",
+    "network": "tailscale",
+    "rttMs": 23
+  }
+}

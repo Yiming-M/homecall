@@ -1,0 +1,60 @@
+# HomeCall Host: the free macOS menu bar app that runs the HomeCall server on the host Mac.
+# Distributed outside the Mac App Store (Developer ID, notarized dmg, Homebrew cask). Not sandboxed.
+#   scripts/prepare-server.sh     stage Node + the server into build/server-bundle (needed before every build)
+#   xcodegen generate             (in host-app/) then build the HomeCallHost scheme
+name: HomeCallHost
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Team ID of your Apple Developer account (not a secret).
+    DEVELOPMENT_TEAM: ABCDE12345
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  HomeCallHost:
+    type: application
+    platform: macOS
+    sources:
+      - path: HomeCallHost
+    info:
+      path: HomeCallHost/Info.plist
+      properties:
+        CFBundleDisplayName: HomeCall Host
+        CFBundleName: HomeCall Host
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        LSApplicationCategoryType: public.app-category.social-networking
+        # Menu bar only: no Dock icon. The receiver window still comes to the front when a call rings.
+        LSUIElement: true
+        # English defaults; each language's text is in Resources/<lang>.lproj/InfoPlist.strings,
+        # generated from web/src/i18n by scripts/gen-apple-strings.mjs (keys host.plist.*).
+        NSMicrophoneUsageDescription: HomeCall Host uses the microphone when you answer a call or talk back.
+        NSCameraUsageDescription: HomeCall Host uses the camera for video calls.
+    entitlements:
+      path: HomeCallHost/HomeCallHost.entitlements
+      properties:
+        # Hardened runtime (needed for notarization): the receiver page may use the microphone and camera.
+        com.apple.security.device.audio-input: true
+        com.apple.security.device.camera: true
+    settings:
+      base:
+        PRODUCT_NAME: HomeCall Host
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.homecall.host
+        ENABLE_HARDENED_RUNTIME: YES
+        # The bundle-server phase reads build/server-bundle and signs the helpers it copies.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      - name: Bundle Node and the HomeCall server
+        script: '"$PROJECT_DIR/scripts/bundle-server.sh"'
+        basedOnDependencyAnalysis: false
+schemes:
+  HomeCallHost:
+    build:
+      targets:
+        HomeCallHost: all

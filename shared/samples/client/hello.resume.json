@@ -1,0 +1,9 @@
+{
+  "t": "hello",
+  "token": "SAMPLE_not-a-real-token_0123456789abcdefghi",
+  "resumeCallId": "kX3v9QpL2mTa",
+  "protocol": 3,
+  "client": {
+    "platform": "web"
+  }
+}

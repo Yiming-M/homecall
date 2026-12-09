@@ -1,0 +1,11 @@
+node_modules/
+web/dist/
+native/bin/
+data/*
+!data/.gitkeep
+.env
+*.log
+test-results/
+.DS_Store
+host-app/build/
+host-app/*.xcodeproj/

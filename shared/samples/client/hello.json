@@ -1,0 +1,10 @@
+{
+  "t": "hello",
+  "token": "SAMPLE_not-a-real-token_0123456789abcdefghi",
+  "resumeCallId": null,
+  "protocol": 3,
+  "client": {
+    "platform": "ios",
+    "appVersion": "1.0.0"
+  }
+}

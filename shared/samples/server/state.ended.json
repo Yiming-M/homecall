@@ -1,0 +1,224 @@
+{
+  "t": "state",
+  "home": {
+    "backend": {
+      "online": true,
+      "version": "0.6.1",
+      "startedAt": 1795696400000,
+      "hostname": "Home-Mac-mini.local"
+    },
+    "ringer": {
+      "available": true,
+      "error": null
+    },
+    "turn": {
+      "state": "running",
+      "host": "100.64.0.10",
+      "error": null
+    },
+    "native": {
+      "audio": {
+        "devices": [
+          {
+            "id": 53,
+            "uid": "BuiltInSpeakerDevice",
+            "name": "Mac mini Speakers",
+            "manufacturer": "Apple Inc.",
+            "transport": "built-in",
+            "inputChannels": 0,
+            "outputChannels": 2,
+            "alive": true,
+            "running": false,
+            "canBeDefaultInput": false,
+            "canBeDefaultOutput": true,
+            "canBeDefaultSystemOutput": true,
+            "outputVolume": {
+              "supported": true,
+              "settable": true,
+              "value": 0.69
+            },
+            "outputMute": {
+              "supported": true,
+              "settable": true,
+              "value": false
+            }
+          },
+          {
+            "id": 71,
+            "uid": "AppleUSBAudioEngine:Blue:Yeti:1",
+            "name": "Yeti Stereo Microphone",
+            "manufacturer": "Blue",
+            "transport": "usb",
+            "inputChannels": 2,
+            "outputChannels": 2,
+            "alive": true,
+            "running": false,
+            "canBeDefaultInput": true,
+            "canBeDefaultOutput": true,
+            "canBeDefaultSystemOutput": true,
+            "outputVolume": {
+              "supported": true,
+              "settable": true,
+              "value": 0.5
+            },
+            "outputMute": {
+              "supported": true,
+              "settable": true,
+              "value": false
+            }
+          },
+          {
+            "id": 88,
+            "uid": "HDMI Monitor:hdmi",
+            "name": "HDMI Monitor",
+            "manufacturer": null,
+            "transport": "hdmi",
+            "inputChannels": 0,
+            "outputChannels": 2,
+            "alive": true,
+            "running": false,
+            "canBeDefaultInput": false,
+            "canBeDefaultOutput": true,
+            "canBeDefaultSystemOutput": true,
+            "outputVolume": {
+              "supported": false,
+              "settable": false,
+              "value": null
+            },
+            "outputMute": {
+              "supported": false,
+              "settable": false,
+              "value": null
+            }
+          }
+        ],
+        "defaultInput": "AppleUSBAudioEngine:Blue:Yeti:1",
+        "defaultOutput": "BuiltInSpeakerDevice",
+        "defaultSystemOutput": "BuiltInSpeakerDevice"
+      },
+      "cameras": [],
+      "updatedAt": 1795699995000
+    },
+    "nativeError": null,
+    "receiver": {
+      "connected": true,
+      "activated": true,
+      "audioUnlocked": true,
+      "browser": "Chrome on macOS",
+      "micPermission": "granted",
+      "cameraPermission": "prompt",
+      "devices": [
+        {
+          "deviceId": "9e1d4c7a2b",
+          "kind": "audioinput",
+          "label": "Yeti Stereo Microphone"
+        }
+      ],
+      "sinkSupported": true,
+      "selected": {
+        "audioinput": "Yeti Stereo Microphone",
+        "videoinput": null,
+        "audiooutput": null
+      },
+      "capturing": {
+        "mic": false,
+        "camera": false
+      },
+      "error": null,
+      "updatedAt": 1795699940000
+    },
+    "ring": {
+      "state": "idle"
+    },
+    "settings": {
+      "ringVolume": 0.6,
+      "ensureAudible": true,
+      "ringDevice": "system",
+      "ringTimeoutSec": 45,
+      "dnd": false,
+      "autoOpenReceiver": true,
+      "hostName": "",
+      "keepAwake": true
+    },
+    "power": {
+      "laptop": false,
+      "source": "ac",
+      "batteryPercent": null,
+      "lidClosed": null,
+      "lidSleeps": null,
+      "assertion": "held",
+      "error": null
+    }
+  },
+  "call": {
+    "id": "kX3v9QpL2mTa",
+    "mode": "video",
+    "phase": "ended",
+    "callerId": "3f9a1c2e7b604d18",
+    "callerName": "Alex's iPhone",
+    "calleeId": "a41d07c95e2b8f63",
+    "calleeName": "Kitchen iPad",
+    "createdAt": 1795700000000,
+    "answeredAt": 1795700004200,
+    "connectedAt": 1795700005100,
+    "endedAt": 1795700185000,
+    "endReason": "hangup-callee",
+    "endMessage": "Kitchen iPad ended the call.",
+    "rtc": {
+      "caller": "connected",
+      "callee": "connected"
+    },
+    "media": {
+      "caller": {
+        "audio": true,
+        "video": true
+      },
+      "callee": {
+        "audio": true,
+        "video": true
+      }
+    },
+    "path": {
+      "localType": "host",
+      "remoteType": "host",
+      "protocol": "udp",
+      "localAddress": "100.64.0.20",
+      "remoteAddress": "100.64.0.30",
+      "network": "tailscale",
+      "rttMs": 23
+    }
+  },
+  "side": "caller",
+  "directory": [
+    {
+      "id": "home",
+      "name": "Host Mac",
+      "kind": "home",
+      "status": "ready",
+      "detail": "Rings at home · receiver page ready",
+      "detailKey": "dir.homeReady",
+      "inCall": false,
+      "dnd": false
+    },
+    {
+      "id": "a41d07c95e2b8f63",
+      "name": "Kitchen iPad",
+      "kind": "ipad",
+      "status": "ready",
+      "detail": "HomeCall open · will ring",
+      "detailKey": "dir.ready",
+      "inCall": false,
+      "dnd": false
+    },
+    {
+      "id": "5c2e9b17d40a6f38",
+      "name": "MacBook Pro",
+      "kind": "mac",
+      "status": "offline",
+      "detail": "HomeCall not open (or asleep)",
+      "detailKey": "dir.offline",
+      "inCall": false,
+      "dnd": false
+    }
+  ]
+}

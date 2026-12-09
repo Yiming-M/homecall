@@ -1,0 +1,8 @@
+{
+  "token": "SAMPLE_not-a-real-token_0123456789abcdefghi",
+  "device": {
+    "id": "3f9a1c2e7b604d18",
+    "name": "Alex's iPhone",
+    "role": "caller"
+  }
+}

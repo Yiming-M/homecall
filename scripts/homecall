@@ -1,0 +1,223 @@
+#!/bin/bash
+# HomeCall control script — run on the home Mac mini.
+#   scripts/homecall install | start | stop | restart | status | logs
+#   scripts/homecall pair [caller|home] | devices | revoke <id>
+#   scripts/homecall open-receiver [browser-app-name]
+#   scripts/homecall serve-on | serve-off | url
+#   scripts/homecall autostart-on | autostart-off
+#   scripts/homecall allow-turn        (one-time firewall exception for the TURN relay; needs sudo)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DATA="$ROOT/data"
+LOG="$DATA/homecall.log"
+PIDF="$DATA/homecall.pid"
+LABEL="com.homecall.server"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+mkdir -p "$DATA"
+chmod 700 "$DATA"
+
+envval() { # read KEY from .env without executing it
+  local v=""
+  [ -f "$ROOT/.env" ] && v="$(grep -E "^$1=" "$ROOT/.env" | tail -1 | cut -d= -f2- | tr -d '"'"'" || true)"
+  echo "${v:-$2}"
+}
+PORT="$(envval HOMECALL_PORT 47800)"
+HTTPS_PORT="$(envval HOMECALL_HTTPS_PORT 7443)"
+BASE="http://127.0.0.1:$PORT"
+NODE="$(command -v node || echo /opt/homebrew/bin/node)"
+TS="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+[ -x "$TS" ] || TS="$(command -v tailscale || echo tailscale)"
+export TAILSCALE_BE_CLI=1 # Tailscale.app only acts as a CLI with TERM or this set (not the case under launchd/cron)
+
+say() { printf '\033[1m%s\033[0m\n' "$*"; }
+running_pid() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && cat "$PIDF"; }
+agent_loaded() { launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; }
+admin() { # admin API call (local only, uses data/admin.key)
+  curl -fsS -H "x-homecall-admin: $(cat "$DATA/admin.key")" -H 'Content-Type: application/json' "$@"
+}
+dns_name() { "$TS" status --json 2>/dev/null | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).Self.DNSName.replace(/\.$/,""))}catch{}})'; }
+
+set_env() { # set KEY=VALUE in .env
+  local key="$1" val="$2" f="$ROOT/.env"
+  if grep -qE "^$key=" "$f"; then
+    /usr/bin/sed -i '' "s|^$key=.*|$key=$val|" "$f"
+  else
+    echo "$key=$val" >>"$f"
+  fi
+}
+
+cmd_install() {
+  say "Installing HomeCall in $ROOT"
+  command -v node >/dev/null || { echo "Node.js >= 22.18 required (brew install node)"; exit 1; }
+  (cd "$ROOT" && npm install --no-audit --no-fund)
+  [ -f "$ROOT/sounds/ringtone.wav" ] || (cd "$ROOT" && node scripts/gen-sounds.mjs)
+  "$ROOT/native/build.sh"
+  (cd "$ROOT" && npx vite build --logLevel warn)
+  if [ ! -f "$ROOT/.env" ]; then
+    cp "$ROOT/.env.example" "$ROOT/.env"
+    chmod 600 "$ROOT/.env"
+    set_env HOMECALL_TURN_SECRET "$(openssl rand -hex 24)"
+    say "Created .env with a fresh TURN secret"
+  fi
+  command -v turnserver >/dev/null || [ -x /opt/homebrew/bin/turnserver ] || echo "Note: coturn not installed — 'brew install coturn' enables the TURN fallback."
+  say "Done. Next: scripts/homecall start && scripts/homecall serve-on"
+}
+
+cmd_start() {
+  if agent_loaded; then launchctl kickstart "gui/$(id -u)/$LABEL"; say "Started via launchd"; return; fi
+  if pid="$(running_pid)"; then say "Already running (pid $pid)"; return; fi
+  [ -d "$ROOT/web/dist" ] || (cd "$ROOT" && npx vite build --logLevel warn)
+  [ -x "$ROOT/native/bin/homecall-audio" ] || "$ROOT/native/build.sh"
+  cd "$ROOT"
+  nohup "$NODE" server/src/index.ts >>"$LOG" 2>&1 &
+  echo $! >"$PIDF"
+  for _ in $(seq 1 40); do curl -fsS "$BASE/api/health" >/dev/null 2>&1 && break; sleep 0.25; done
+  if curl -fsS "$BASE/api/health" >/dev/null 2>&1; then say "HomeCall running (pid $(cat "$PIDF")) on $BASE"; else echo "Failed to start — see $LOG"; tail -20 "$LOG"; exit 1; fi
+}
+
+cmd_stop() {
+  if agent_loaded; then launchctl bootout "gui/$(id -u)/$LABEL" && say "Stopped (launchd agent unloaded; 'autostart-on' or 'start' to resume)"; return; fi
+  if pid="$(running_pid)"; then
+    kill -TERM "$pid"
+    for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+    rm -f "$PIDF"
+    say "Stopped"
+  else
+    say "Not running"
+  fi
+}
+
+cmd_status() {
+  if curl -fsS "$BASE/api/health" >/dev/null 2>&1; then
+    say "Backend: running on $BASE ($(agent_loaded && echo launchd || echo "pid $(running_pid || echo '?')"))"
+    admin "$BASE/api/admin/status" | "$NODE" -e '
+      let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s),h=j.home,a=h.native?.audio;
+      const n=u=>a?.devices.find(d=>d.uid===u)?.name??"—";
+      console.log(`Ringer:   ${h.ringer.available?"native helper OK":"UNAVAILABLE"} · ring=${h.ring.state}`);
+      console.log(`Receiver: ${h.receiver.connected?(h.receiver.activated?"active":"open, not activated"):"not open"}${h.receiver.browser?" ("+h.receiver.browser+")":""}`);
+      console.log(`Audio:    out=${n(a?.defaultOutput)} in=${n(a?.defaultInput)} cameras=${h.native?.cameras.length??0}`);
+      console.log(`TURN:     ${h.turn.state}${h.turn.host?" @ "+h.turn.host:""}${h.turn.error?" — "+h.turn.error:""}`);
+      console.log(`Call:     ${j.call?j.call.phase+" ("+j.call.mode+", "+j.call.callerName+")":"none"} · ${j.connections} client(s)`);})'
+  else
+    say "Backend: NOT running"
+  fi
+  local url; url="$(cmd_url 2>/dev/null || true)"
+  # Capture first: with pipefail, `grep -q` exiting early SIGPIPEs `serve status` (exit 141) → false "not configured".
+  local serve; serve="$("$TS" serve status 2>/dev/null || true)"
+  if grep -q ":$HTTPS_PORT" <<<"$serve"; then say "HTTPS:    $url (Tailscale Serve, tailnet only)"; else say "HTTPS:    not configured — run: scripts/homecall serve-on"; fi
+}
+
+cmd_pair() {
+  local role="${1:-caller}"
+  local out; out="$(admin -X POST "$BASE/api/admin/pair" -d "{\"role\":\"$role\"}")"
+  local code; code="$(echo "$out" | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).code))')"
+  say "Pairing code ($role): $code   (single use, valid 10 minutes)"
+  [ "$role" = caller ] && echo "Open $(cmd_url 2>/dev/null || echo 'the HomeCall URL') on the device and enter it."
+  return 0
+}
+
+cmd_open_receiver() {
+  local code; code="$(admin -X POST "$BASE/api/admin/pair" -d '{"role":"home"}' | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).code))')"
+  if [ -n "${1:-}" ]; then open -a "$1" "$BASE/home#pair=$code"
+  elif [ -d "/Applications/Google Chrome.app" ]; then open -na "/Applications/Google Chrome.app" --args --app="$BASE/home#pair=$code"
+  else open "$BASE/home#pair=$code"; fi
+  say "Opened receiver page ($BASE/home). Click “Activate receiver” there."
+}
+
+cmd_url() {
+  local name; name="$(dns_name)"
+  [ -n "$name" ] || { echo "Tailscale not running" >&2; return 1; }
+  echo "https://$name:$HTTPS_PORT"
+}
+
+cmd_serve_on() {
+  "$TS" serve --bg --https="$HTTPS_PORT" "$BASE" >/dev/null
+  local url; url="$(cmd_url)"
+  [ -f "$ROOT/.env" ] && set_env HOMECALL_PUBLIC_URL "$url"
+  say "Tailscale Serve: $url -> $BASE (tailnet only, no Funnel)"
+}
+
+cmd_serve_off() {
+  "$TS" serve --https="$HTTPS_PORT" off && say "Tailscale Serve for :$HTTPS_PORT removed"
+}
+
+cmd_allow_turn() { # one-time: let coturn receive connections through the macOS Application Firewall
+  local bin; bin="$(readlink -f "$(command -v turnserver || echo /opt/homebrew/bin/turnserver)")"
+  [ -x "$bin" ] || { echo "coturn not installed (brew install coturn)"; exit 1; }
+  say "Allowing incoming connections for $bin (macOS Application Firewall; asks for your admin password)"
+  sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add "$bin"
+  sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$bin"
+  say "Done. Restarting HomeCall so the relay is re-verified…"
+  cmd_stop; sleep 0.5; cmd_start
+}
+
+cmd_autostart_on() {
+  mkdir -p "$HOME/Library/LaunchAgents"
+  [ -n "$(running_pid || true)" ] && cmd_stop
+  cat >"$PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>$NODE</string><string>server/src/index.ts</string></array>
+  <key>WorkingDirectory</key><string>$ROOT</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>5</integer>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>$LOG</string>
+  <key>StandardErrorPath</key><string>$LOG</string>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+</dict>
+</plist>
+PLIST
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  say "Autostart enabled (LaunchAgent $LABEL, restarts on crash, starts at login)"
+}
+
+cmd_autostart_off() {
+  agent_loaded && launchctl bootout "gui/$(id -u)/$LABEL" || true
+  rm -f "$PLIST"
+  say "Autostart disabled"
+}
+
+# A linked git worktree (its .git is a file, not a directory) is a development checkout. Apart from
+# install and logs, every command acts on things the live service owns on this Mac (LaunchAgent,
+# backend port, Tailscale Serve, firewall), so refuse them there.
+if [ -f "$ROOT/.git" ]; then
+  case "${1:-status}" in
+    install | logs) ;;
+    *)
+      main="$(sed -n 's|^gitdir: \(.*\)/\.git/worktrees/[^/]*$|\1|p' "$ROOT/.git")"
+      {
+        echo "Refusing '${1:-status}': $ROOT is a development worktree."
+        echo "This command acts on the live HomeCall service (LaunchAgent $LABEL, backend port $PORT, Tailscale Serve :$HTTPS_PORT)."
+        echo "Run it from the production checkout: ${main:-<main checkout>}/scripts/homecall ${1:-status}"
+        echo "Test backends: npm run test:e2e / test:e2e:multi / test:e2e:i18n (own free port and data)."
+      } >&2
+      exit 1 ;;
+  esac
+fi
+
+case "${1:-status}" in
+  install) cmd_install ;;
+  start) cmd_start ;;
+  stop) cmd_stop ;;
+  restart) # with autostart on, restart inside launchd (stop would unload the agent and silently disable autostart)
+    if agent_loaded; then launchctl kickstart -k "gui/$(id -u)/$LABEL" && say "Restarted via launchd"; else cmd_stop; sleep 0.5; cmd_start; fi ;;
+  status) cmd_status ;;
+  logs) tail -n 100 -f "$LOG" ;;
+  pair) cmd_pair "${2:-caller}" ;;
+  devices) admin "$BASE/api/admin/devices" | "$NODE" -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const d of JSON.parse(s).devices)console.log(`${d.id}  ${d.role.padEnd(6)}  ${d.name}  (last seen ${d.lastSeenAt?new Date(d.lastSeenAt).toLocaleString():"never"})`)})' ;;
+  revoke) admin -X DELETE "$BASE/api/admin/devices/${2:?device id}" && echo ;;
+  open-receiver) cmd_open_receiver "${2:-}" ;;
+  url) cmd_url ;;
+  serve-on) cmd_serve_on ;;
+  serve-off) cmd_serve_off ;;
+  allow-turn) cmd_allow_turn ;;
+  autostart-on) cmd_autostart_on ;;
+  autostart-off) cmd_autostart_off ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

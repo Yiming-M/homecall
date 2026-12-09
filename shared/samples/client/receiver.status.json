@@ -1,0 +1,33 @@
+{
+  "t": "receiver.status",
+  "status": {
+    "activated": true,
+    "audioUnlocked": true,
+    "browser": "Chrome on macOS",
+    "micPermission": "granted",
+    "cameraPermission": "prompt",
+    "devices": [
+      {
+        "deviceId": "9e1d4c7a2b",
+        "kind": "audioinput",
+        "label": "Yeti Stereo Microphone"
+      },
+      {
+        "deviceId": "0b6f3e8d51",
+        "kind": "audiooutput",
+        "label": "Mac mini Speakers"
+      }
+    ],
+    "sinkSupported": true,
+    "selected": {
+      "audioinput": "Yeti Stereo Microphone",
+      "videoinput": null,
+      "audiooutput": "Mac mini Speakers"
+    },
+    "capturing": {
+      "mic": false,
+      "camera": false
+    },
+    "error": null
+  }
+}

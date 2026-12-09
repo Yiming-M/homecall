@@ -1,0 +1,10 @@
+{
+  "t": "receiver.result",
+  "requestId": "5f2a9c01d3e4",
+  "ok": true,
+  "selected": {
+    "audioinput": "Yeti Stereo Microphone",
+    "videoinput": null,
+    "audiooutput": "Mac mini Speakers"
+  }
+}

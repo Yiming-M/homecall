@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>local.homecall.audio-helper</string>
+  <key>CFBundleName</key><string>HomeCall audio helper</string>
+  <!-- Lets AVFoundation list iPhone/iPad Continuity Cameras with their own device type. -->
+  <key>NSCameraUseContinuityCameraDeviceType</key><true/>
+  <key>NSCameraUsageDescription</key><string>HomeCall lists cameras so you can choose one for calls. It never records.</string>
+</dict>
+</plist>

@@ -1,0 +1,44 @@
+{
+  "name": "homecall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private family video calling / intercom for a home Mac mini over Tailscale",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build:native": "./native/build.sh",
+    "build:sounds": "node scripts/gen-sounds.mjs",
+    "build:web": "vite build",
+    "build": "npm run build:native && npm run build:web",
+    "dev:web": "vite",
+    "start": "node server/src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/run-e2e.mjs",
+    "test:e2e:multi": "node test/e2e/run-multi.mjs",
+    "test:e2e:i18n": "node test/e2e/run-i18n.mjs",
+    "test:e2e:reconnect": "node test/e2e/run-reconnect.mjs",
+    "test:e2e:host": "node test/e2e/run-host.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.78.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.0",
+    "puppeteer-core": "^25.18.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "license": "AGPL-3.0-only"
+}

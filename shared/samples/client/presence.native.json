@@ -1,0 +1,6 @@
+{
+  "t": "presence",
+  "visible": true,
+  "canRing": true,
+  "ringsInBackground": false
+}
