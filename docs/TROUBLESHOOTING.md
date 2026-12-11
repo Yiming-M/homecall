@@ -46,7 +46,7 @@ someone wakes it.
   built-in speaker. Choose the speaker you want under Speaker or under Ring on.
 - **Test ringtone** in settings plays 4 s and reports the device it used.
 - If *Make sure it's heard* is off and the output is muted or at 0 %, the ring is silent by design.
-- HDMI/DisplayPort outputs (e.g. the HDMI Monitor monitor) have no software volume. Use the monitor's volume.
+- HDMI/DisplayPort outputs (such as a monitor's speakers) have no software volume. Use the monitor's volume.
 
 ## A MacBook / iPhone doesn't ring when another device calls it
 

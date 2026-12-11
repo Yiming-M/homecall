@@ -6,7 +6,7 @@ workers_dev = true
 
 # Not secret: the Key IDs of the relay's APNs keys (DEPLOY.md, step 1), the team, the topics handles may be for.
 [vars]
-APNS_KEY_ID = "DSJC68G7J6"
+APNS_KEY_ID = "KEYID12345"
 APNS_SANDBOX_KEY_ID = ""
 APNS_TEAM_ID = "ABCDE12345"
 APNS_TOPICS = "com.example.homecall.voip"

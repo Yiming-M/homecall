@@ -74,20 +74,20 @@ describe('ICE helpers', () => {
   it('CIDR matching', () => {
     expect(cidrContains('100.64.0.0/10', '100.64.0.10')).toBe(true);
     expect(cidrContains('100.64.0.0/10', '100.128.0.1')).toBe(false);
-    expect(cidrContains('10.147.17.0/24', '10.147.17.202')).toBe(true);
-    expect(cidrContains('10.147.17.0/24', '10.147.18.1')).toBe(false);
-    expect(cidrContains('10.147.17.0/24', 'fd7a::1')).toBe(false);
+    expect(cidrContains('10.99.0.0/24', '10.99.0.2')).toBe(true);
+    expect(cidrContains('10.99.0.0/24', '10.99.1.1')).toBe(false);
+    expect(cidrContains('10.99.0.0/24', 'fd7a::1')).toBe(false);
   });
 
   it('parses and filters candidates (ZeroTier dropped, Tailscale kept)', () => {
-    const zt = 'candidate:1 1 udp 2122260223 10.147.17.202 55555 typ host generation 0';
+    const zt = 'candidate:1 1 udp 2122260223 10.99.0.2 55555 typ host generation 0';
     const ts = 'candidate:2 1 udp 2122194687 100.64.0.10 55556 typ host generation 0';
-    expect(candidateAddress(zt)).toBe('10.147.17.202');
-    expect(isBlockedCandidate(zt, ['10.147.17.0/24'])).toBe(true);
-    expect(isBlockedCandidate(ts, ['10.147.17.0/24'])).toBe(false);
+    expect(candidateAddress(zt)).toBe('10.99.0.2');
+    expect(isBlockedCandidate(zt, ['10.99.0.0/24'])).toBe(true);
+    expect(isBlockedCandidate(ts, ['10.99.0.0/24'])).toBe(false);
     const sdp = ['v=0', `a=${zt}`, `a=${ts}`, 'a=end-of-candidates', ''].join('\r\n');
-    const out = filterSdpCandidates(sdp, ['10.147.17.0/24']);
-    expect(out).not.toContain('10.147.17.202');
+    const out = filterSdpCandidates(sdp, ['10.99.0.0/24']);
+    expect(out).not.toContain('10.99.0.2');
     expect(out).toContain('100.64.0.10');
     expect(filterSdpCandidates(sdp, [])).toBe(sdp);
   });

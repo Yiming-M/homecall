@@ -92,7 +92,7 @@ async function open(name, origin, path, opts = {}) {
   if (!opts.lang) await page.evaluateOnNewDocument((() => { try { if (!localStorage.getItem('homecall.lang')) localStorage.setItem('homecall.lang', 'en'); } catch {} })); // assertions are English
   else await page.evaluateOnNewDocument((l) => localStorage.setItem('homecall.lang', l), opts.lang);
   if (opts.noCamera) {
-    // Like the real Mac mini: microphone and speakers, no camera (the browser sees none and cannot open one).
+    // Like a host Mac without a camera: microphone and speakers only (the browser sees none and cannot open one).
     await page.evaluateOnNewDocument(() => {
       const md = navigator.mediaDevices;
       const enumerate = md.enumerateDevices.bind(md);

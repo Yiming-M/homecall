@@ -30,6 +30,9 @@ mkdir -p "$OUT"
 
 say "1/6 Stage Node and the server (universal)"
 ./scripts/prepare-server.sh --universal
+# Nothing private to this Mac may ship: check the staged server (with the built web app in server/web/dist)
+# and the native helper. The official Node binary is left out: nodejs.org built it, and its checksum is verified.
+node "$HOST/../scripts/leak-guard.mjs" "$HOST/build/server-bundle/server" "$HOST/build/server-bundle/homecall-audio"
 
 say "2/6 Archive $VERSION (Release, universal, hardened runtime)"
 xcodegen generate --quiet

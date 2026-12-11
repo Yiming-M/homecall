@@ -1,10 +1,11 @@
 # HomeCall push relay
 
 A locked iPhone or iPad rings for a HomeCall call because the home server sends it a VoIP push through
-Apple's push service (APNs). APNs accepts only pushes signed with the app developer's APNs key. Alex's own
-server holds that key (push mode `direct`). A server hosted by someone else must never receive that key, so
-those servers push through this relay instead (push mode `relay`). The relay runs as a Cloudflare Worker and
-holds the key. For deployment instructions, see [DEPLOY.md](DEPLOY.md).
+Apple's push service (APNs). APNs accepts only pushes signed with a key from the team that signs the app.
+A server run by anyone outside that team must never receive the key, so it pushes through this relay instead
+(push mode `relay`). The relay runs as a Cloudflare Worker and holds the key. A server with its own key for the
+app pushes to APNs directly (push mode `direct`; see `docs/keys.md`). For deployment instructions, see
+[DEPLOY.md](DEPLOY.md).
 
 ```
 app (iPhone/iPad)                    relay (Worker, holds the key)           home server (self-hosted)
@@ -133,6 +134,4 @@ uses only Web APIs and runs unchanged on Deno Deploy or Node. Only `src/worker.t
 ```bash
 npm test                                         # at the repository root: relay unit tests, server tests in both modes
 (cd relay && npm ci && npm run typecheck)        # the Worker against Cloudflare's runtime types
-node test/native/run-native-push.mjs --relay     # end to end: this relay under `wrangler dev`, fake APNs, backend in
-                                                 # relay mode, headless Chrome caller, homecall-probe as the app
 ```

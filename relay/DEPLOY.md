@@ -1,19 +1,29 @@
 # Deploying the push relay
 
-HomeCall's developer runs these steps on the Mac mini from the repository's `relay/` directory. None of these commands print
-a secret: each secret is read from a file straight into `wrangler secret put`. For what the relay is and why it
-is built this way, see [README.md](README.md).
+These steps deploy your own copy of the relay to a Cloudflare account. Run them on a Mac, from the repository's
+`relay/` directory. None of these commands prints a secret: each secret is read from a file straight into
+`wrangler secret put`. For what the relay is and why it is built this way, see [README.md](README.md).
+
+Keep the relay's secrets outside the repository, in a folder that only you can read. The commands below refer
+to this folder as `$RELAY_SECRETS`. Set the variable in each new Terminal window before running the commands:
+
+```sh
+RELAY_SECRETS=<folder>              # for example a folder in your home folder; never inside the repository
+```
 
 Names used below:
 
 | Name | What | Where it lives |
 |---|---|---|
-| `RELAY_SECRET` | Secret: 32 random bytes used to seal every handle | `~/.homecall-secrets/relay/relay-secret.txt` and the Worker |
-| `APNS_KEY_P8` | Secret: the relay's production APNs key (`.p8`) | `~/.homecall-secrets/relay/AuthKey_<KEYID>.p8` and the Worker |
-| `APNS_SANDBOX_KEY_P8` | Secret (optional): a sandbox key, used only to test development builds through the relay | `~/.homecall-secrets/relay/AuthKey_<SANDBOXKEYID>.p8` and the Worker |
+| `RELAY_SECRET` | Secret: 32 random bytes used to seal every handle | `$RELAY_SECRETS/relay-secret.txt` and the Worker |
+| `APNS_KEY_P8` | Secret: the relay's production APNs key (`.p8`) | `$RELAY_SECRETS/AuthKey_<KEYID>.p8` and the Worker |
+| `APNS_SANDBOX_KEY_P8` | Secret (optional): a sandbox key used only to test development builds through the relay | `$RELAY_SECRETS/AuthKey_<SANDBOXKEYID>.p8` and the Worker |
 | `APNS_KEY_ID`, `APNS_SANDBOX_KEY_ID` | Not secret: the APNs Key IDs | `wrangler.toml` |
-| `APNS_TEAM_ID` | Not secret: `ABCDE12345` | `wrangler.toml` (already set) |
-| `APNS_TOPICS` | Not secret: `com.example.homecall.voip` | `wrangler.toml` (already set) |
+| `APNS_TEAM_ID` | Not secret: the Team ID of the team that signs the app (`ABCDE12345`) | `wrangler.toml` |
+| `APNS_TOPICS` | Not secret: the app's VoIP topic, which is its bundle ID followed by `.voip` (`com.example.homecall.voip`) | `wrangler.toml` |
+
+`APNS_TEAM_ID` and `APNS_TOPICS` must match the app the relay pushes to. If you build and sign the app with a
+different team or bundle ID, update them in `wrangler.toml` before step 4.
 
 ## 1. Create the relay's APNs key (Apple Developer portal)
 
@@ -25,14 +35,14 @@ in the team.
    Profiles › Keys*) and click **+**.
 2. Enter **Key Name**: `HomeCall Push Relay Production`.
 3. Check **Apple Push Notifications service (APNs)** and click **Configure**.
-4. Set **Environment** to `Production` and **Key Restriction** to `Topic Specific`, then choose the App ID
-   `com.example.homecall`. Click **Save**, then **Continue**, then **Register**.
+4. Set **Environment** to `Production` and **Key Restriction** to `Topic Specific`, and choose the app's App ID
+   (for example `com.example.homecall`). Click **Save**, then **Continue**, then **Register**.
 5. Click **Download**. Apple lets you download the file only once. Note the **Key ID** (10 characters).
 6. Move the key out of Downloads:
 
    ```sh
-   mkdir -p ~/.homecall-secrets/relay && chmod 700 ~/.homecall-secrets ~/.homecall-secrets/relay
-   mv ~/Downloads/AuthKey_*.p8 ~/.homecall-secrets/relay/ && chmod 600 ~/.homecall-secrets/relay/AuthKey_*.p8
+   mkdir -p "$RELAY_SECRETS" && chmod 700 "$RELAY_SECRETS"
+   mv ~/Downloads/AuthKey_*.p8 "$RELAY_SECRETS/" && chmod 600 "$RELAY_SECRETS"/AuthKey_*.p8
    ```
 
 Optional (only needed to test development builds installed from Xcode through the relay): repeat the steps
@@ -45,38 +55,38 @@ and create a new one as in step 1, with **Key Restriction** `Team Scoped (All To
 
 ## 2. Make the relay secret
 
-This command writes 32 random bytes to a file readable only by you, without printing them:
+This command writes 32 random bytes to a file that only you can read, without printing the secret:
 
 ```sh
-( umask 077 && node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))" > ~/.homecall-secrets/relay/relay-secret.txt )
+( umask 077 && node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))" > "$RELAY_SECRETS/relay-secret.txt" )
 ```
 
-Keep this file. Every handle the relay issues is sealed with it, so replacing the secret requires every app to
-register again (see *Rotation*).
+Keep this file. Every handle the relay issues is sealed with this secret, so replacing it requires every app
+to register again (see *Rotation*).
 
 ## 3. Sign in to Cloudflare and install
 
 ```sh
-cd ~/Projects/homecall/relay        # or wherever the repository is checked out
+cd <repository>/relay              # <repository>: where you checked out HomeCall
 npm ci
-npx wrangler login                  # opens the browser: allow access to the new Cloudflare account
+npx wrangler login                  # opens the browser: allow access to your Cloudflare account
 ```
 
 ## 4. Set the Key IDs and deploy
 
-Replace `ABCDE12345` with the Key ID from step 1, and `FGHIJ67890` with the sandbox Key ID. Without a sandbox
-key, leave out both `SANDBOX_KEY_ID` lines. Run steps 4 and 5 in the same Terminal window, because step 5 uses
-`$KEY_ID` and `$SANDBOX_KEY_ID`:
+Replace `KEYID12345` with the Key ID from step 1 and `KEYID67890` with the sandbox Key ID. If you did not
+create a sandbox key, leave out both `SANDBOX_KEY_ID` lines. Run steps 4 and 5 in the same Terminal window
+because step 5 uses `$KEY_ID` and `$SANDBOX_KEY_ID`:
 
 ```sh
-KEY_ID=ABCDE12345
+KEY_ID=KEYID12345
 sed -i '' "s/^APNS_KEY_ID = .*/APNS_KEY_ID = \"$KEY_ID\"/" wrangler.toml
-SANDBOX_KEY_ID=FGHIJ67890
+SANDBOX_KEY_ID=KEYID67890
 sed -i '' "s/^APNS_SANDBOX_KEY_ID = .*/APNS_SANDBOX_KEY_ID = \"$SANDBOX_KEY_ID\"/" wrangler.toml
 npx wrangler deploy
 ```
 
-On the first deploy, wrangler may prompt you for a `workers.dev` subdomain for the account. The name you choose
+On the first deploy, wrangler may prompt you for your account's `workers.dev` subdomain. The name you choose
 becomes part of the relay's address. When the deploy finishes, wrangler prints the address:
 `https://homecall-push.<subdomain>.workers.dev`. Until step 5 is complete, the Worker responds to every request
 with an error. Nothing uses it yet.
@@ -87,10 +97,10 @@ Each `secret put` command reads its file, stores the value in the Worker without
 version.
 
 ```sh
-npx wrangler secret put RELAY_SECRET < ~/.homecall-secrets/relay/relay-secret.txt
-npx wrangler secret put APNS_KEY_P8 < ~/.homecall-secrets/relay/AuthKey_$KEY_ID.p8
+npx wrangler secret put RELAY_SECRET < "$RELAY_SECRETS/relay-secret.txt"
+npx wrangler secret put APNS_KEY_P8 < "$RELAY_SECRETS/AuthKey_$KEY_ID.p8"
 # Optional, sandbox:
-npx wrangler secret put APNS_SANDBOX_KEY_P8 < ~/.homecall-secrets/relay/AuthKey_$SANDBOX_KEY_ID.p8
+npx wrangler secret put APNS_SANDBOX_KEY_P8 < "$RELAY_SECRETS/AuthKey_$SANDBOX_KEY_ID.p8"
 npx wrangler secret list            # names only: RELAY_SECRET, APNS_KEY_P8 (, APNS_SANDBOX_KEY_P8)
 ```
 
@@ -138,8 +148,6 @@ server and app release. Both read that file:
   address;
 - the iPhone and iPad app (`VoIPPush.relay`; the file is bundled into the app): Release builds send the token only
   to this address.
-
-Alex's own server stays in `direct` push mode with its own key, so nothing changes for it.
 
 ## Cost
 

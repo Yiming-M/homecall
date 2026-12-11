@@ -1,10 +1,10 @@
 // Calls the receiver inside HomeCall Host from a headless Chrome caller, against a running server
-// (the app's, e.g. staging). Answering happens in the app (a person, or an accessibility click), so
+// (the app's, or a separate test instance). Answering happens in the app (a person, or an accessibility click), so
 // this script waits for it. Checks: ring, answer, two-way audio with talk-back, hang-up, intercom.
 // The test caller device is revoked at the end.
 //
-//   node host-app/test/call-host.mjs --local http://127.0.0.1:47810 --data ~/.homecall-staging/data \
-//        [--caller https://<name>.ts.net:7444] [--answer <bundle id of the running HomeCall Host>]
+//   node host-app/test/call-host.mjs --data <server data dir> [--local http://127.0.0.1:<port>, default 47800] \
+//        [--caller https://<name>.ts.net:<port>] [--answer <bundle id of the running HomeCall Host>]
 // --answer clicks Answer in that app's receiver window through Orca's computer-use CLI (`orca computer`). Run it right
 // after launching the app (its receiver window hidden) to check the first call after a launch.
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import puppeteer from 'puppeteer-core';
 
 const { values: args } = parseArgs({ options: { local: { type: 'string' }, data: { type: 'string' }, caller: { type: 'string' }, answer: { type: 'string' } } });
-const LOCAL = args.local ?? 'http://127.0.0.1:47810';
+const LOCAL = args.local ?? 'http://127.0.0.1:47800';
 const CALLER = args.caller ?? LOCAL;
 const DATA = args.data;
 if (!DATA) throw new Error('--data <server data dir> is required (for the local admin key)');

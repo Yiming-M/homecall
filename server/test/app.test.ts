@@ -57,13 +57,13 @@ const snapshot: NativeSnapshot = {
   updatedAt: Date.now(),
   cameras: [],
   audio: {
-    defaultInput: 'yeti-in',
+    defaultInput: 'usb-mic-in',
     defaultOutput: 'speaker',
     defaultSystemOutput: 'speaker',
     devices: [
       { id: 1, uid: 'speaker', name: 'Mac mini Speakers', manufacturer: 'Apple', transport: 'built-in', inputChannels: 0, outputChannels: 2, alive: true, running: false, canBeDefaultInput: false, canBeDefaultOutput: true, canBeDefaultSystemOutput: true, outputVolume: { supported: true, settable: true, value: 0.5 }, outputMute: { supported: true, settable: true, value: false } },
       { id: 2, uid: 'hdmi', name: 'HDMI Monitor', manufacturer: 'SAM', transport: 'hdmi', inputChannels: 0, outputChannels: 2, alive: true, running: false, canBeDefaultInput: false, canBeDefaultOutput: true, canBeDefaultSystemOutput: true, outputVolume: { supported: false, settable: false, value: null }, outputMute: { supported: false, settable: false, value: null } },
-      { id: 3, uid: 'yeti-in', name: 'Yeti', manufacturer: 'Generic', transport: 'usb', inputChannels: 2, outputChannels: 0, alive: true, running: false, canBeDefaultInput: true, canBeDefaultOutput: false, canBeDefaultSystemOutput: false },
+      { id: 3, uid: 'usb-mic-in', name: 'USB Microphone', manufacturer: 'Generic', transport: 'usb', inputChannels: 2, outputChannels: 0, alive: true, running: false, canBeDefaultInput: true, canBeDefaultOutput: false, canBeDefaultSystemOutput: false },
     ],
   },
 };
@@ -140,7 +140,7 @@ beforeAll(async () => {
     power: power as never,
     turn: null,
     turnHost: null,
-    iceBlockCidrs: ['10.147.17.0/24'],
+    iceBlockCidrs: ['10.99.0.0/24'],
     openUrl: () => {},
   });
   await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', () => r()));
@@ -290,18 +290,18 @@ describe('WebSocket signalling + call flow', () => {
     expect(ringer.calls).toContain('stop');
     expect(ringer.calls).toContain('hold:speaker');
 
-    const sdp = ['v=0', 'a=candidate:1 1 udp 1 10.147.17.202 5000 typ host', 'a=candidate:2 1 udp 1 100.64.0.20 5001 typ host', ''].join('\r\n');
+    const sdp = ['v=0', 'a=candidate:1 1 udp 1 10.99.0.2 5000 typ host', 'a=candidate:2 1 udp 1 100.64.0.20 5001 typ host', ''].join('\r\n');
     caller.send({ t: 'rtc.offer', callId, sdp });
     const offer = await home.next('rtc.offer');
     expect(offer.sdp).toContain('100.64.0.20');
-    expect(offer.sdp).not.toContain('10.147.17.202');
+    expect(offer.sdp).not.toContain('10.99.0.2');
     // the uninvolved caller never sees SDP
     other.send({ t: 'rtc.offer', callId, sdp });
 
     home.send({ t: 'rtc.answer', callId, sdp: 'v=0\r\n' });
     await caller.next('rtc.answer');
 
-    caller.send({ t: 'rtc.ice', callId, candidate: { candidate: 'candidate:9 1 udp 1 10.147.17.202 5002 typ host', sdpMid: '0', sdpMLineIndex: 0 } });
+    caller.send({ t: 'rtc.ice', callId, candidate: { candidate: 'candidate:9 1 udp 1 10.99.0.2 5002 typ host', sdpMid: '0', sdpMLineIndex: 0 } });
     caller.send({ t: 'rtc.ice', callId, candidate: { candidate: 'candidate:8 1 udp 1 100.64.0.20 5003 typ host', sdpMid: '0', sdpMLineIndex: 0 } });
     const ice = await home.next('rtc.ice');
     expect(ice.candidate.candidate).toContain('100.64.0.20');

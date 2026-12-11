@@ -51,9 +51,9 @@
           },
           {
             "id": 71,
-            "uid": "AppleUSBAudioEngine:Blue:Yeti:1",
-            "name": "Yeti Stereo Microphone",
-            "manufacturer": "Blue",
+            "uid": "AppleUSBAudioEngine:Generic:USBMic:1",
+            "name": "USB Microphone",
+            "manufacturer": "Generic",
             "transport": "usb",
             "inputChannels": 2,
             "outputChannels": 2,
@@ -98,7 +98,7 @@
             }
           }
         ],
-        "defaultInput": "AppleUSBAudioEngine:Blue:Yeti:1",
+        "defaultInput": "AppleUSBAudioEngine:Generic:USBMic:1",
         "defaultOutput": "BuiltInSpeakerDevice",
         "defaultSystemOutput": "BuiltInSpeakerDevice"
       },
@@ -117,12 +117,12 @@
         {
           "deviceId": "9e1d4c7a2b",
           "kind": "audioinput",
-          "label": "Yeti Stereo Microphone"
+          "label": "USB Microphone"
         }
       ],
       "sinkSupported": true,
       "selected": {
-        "audioinput": "Yeti Stereo Microphone",
+        "audioinput": "USB Microphone",
         "videoinput": null,
         "audiooutput": null
       },

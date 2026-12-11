@@ -87,7 +87,7 @@ open "host-app/build/dd/Build/Products/Debug/HomeCall Host.app"
 
 Every build copies `host-app/build/server-bundle` into the app, so run `prepare-server.sh` again after changing
 the server or the web app. UI strings come from `web/src/i18n` (keys `host.*`, and the shared `hm.*`,
-`home.*` and `rx.title`); `node scripts/gen-apple-strings.mjs` writes to `host-app/HomeCallHost/Resources`.
+`home.*` and `rx.title`); the generated files in `host-app/HomeCallHost/Resources` are committed.
 
 Test a call into the app's receiver (headless Chrome is the caller; you answer in the app):
 
@@ -97,11 +97,12 @@ node host-app/test/call-host.mjs --local http://127.0.0.1:47800 --data "$HOME/Li
 
 ## Release (prepared, not yet run)
 
-`host-app/scripts/release.sh` stages a universal Node and server, archives the app, exports it with
-Developer ID signing, checks every executable's signature, notarizes and staples the app, builds the dmg,
-notarizes and staples it, and prints the SHA-256 for `packaging/homebrew-tap/Casks/homecall-host.rb`. The export
-uses Xcode's cloud-managed Developer ID certificate (`-allowProvisioningUpdates`), so no certificate is
-needed in the keychain; notarization requires a `notarytool` keychain profile (see the script's header).
+`host-app/scripts/release.sh` stages a universal Node and server, checks the staged server and web app with
+`scripts/leak-guard.mjs` (described in its header), archives the app, exports it with Developer ID signing,
+checks every executable's signature, notarizes and staples the app, builds the dmg, notarizes and staples it,
+and prints the SHA-256 for the cask in the Homebrew tap (`Yiming-M/homebrew-homecall`). The export uses Xcode's
+cloud-managed Developer ID certificate (`-allowProvisioningUpdates`), so no certificate is needed in the
+keychain; notarization requires a `notarytool` keychain profile (see the script's header).
 
 ## Known limits
 
