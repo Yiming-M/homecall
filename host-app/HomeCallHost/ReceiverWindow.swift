@@ -17,6 +17,7 @@ final class ReceiverWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
     // Ringtone, the caller's audio and Voice Intercom play without a click, like Chrome after "Activate receiver".
     config.mediaTypesRequiringUserActionForPlayback = []
     config.websiteDataStore = .default() // keeps the receiver's device token (localStorage) across launches
+    Self.keepRunningWhileHidden(config.preferences)
     webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 960, height: 680), configuration: config)
     webView.allowsBackForwardNavigationGestures = false
     window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 680), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
@@ -29,6 +30,22 @@ final class ReceiverWindow: NSObject, WKUIDelegate, WKNavigationDelegate, NSWind
     window.delegate = self
     window.setFrameAutosaveName("HomeCallReceiver")
     if !window.setFrameUsingName("HomeCallReceiver") { window.center() }
+  }
+
+  /// WebKit suspends the web content process of a hidden view a few seconds after it goes idle (RunningBoard
+  /// throttling). The receiver page then handles nothing until its window is shown: a Voice Intercom, which never brings
+  /// the window forward, rings the chime but never connects. WebKit's feature flag for that throttling (SPI, the one
+  /// Safari's Feature Flags menu shows) is turned off for this view only.
+  private static func keepRunningWhileHidden(_ preferences: WKPreferences) {
+    let key = "BackgroundWebContentRunningBoardThrottlingEnabled"
+    let setEnabled = Selector(("_setEnabled:forFeature:"))
+    let features = (WKPreferences.self as AnyObject).perform(Selector(("_features")))?.takeUnretainedValue() as? [NSObject] ?? []
+    guard let feature = features.first(where: { $0.value(forKey: "key") as? String == key }), preferences.responds(to: setEnabled) else {
+      NSLog("HomeCall Host: WebKit has no feature %@; the hidden receiver page may be suspended and miss Voice Intercom", key)
+      return
+    }
+    typealias SetEnabled = @convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void
+    unsafeBitCast(preferences.method(for: setEnabled), to: SetEnabled.self)(preferences, setEnabled, false, feature)
   }
 
   func load(_ url: URL) {

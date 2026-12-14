@@ -2,6 +2,13 @@
 
 All notable changes to HomeCall are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.0.1 — 2026-12-14
+
+This is a fix for HomeCall Host. The server is unchanged (1.0.0).
+
+- Voice Intercom now connects even when the receiver window is closed. Previously, the host Mac played the chime,
+  but the caller stayed on *Connecting…* and the voice never came through. Calls that ring were not affected.
+
 ## 1.0.0 — 2026-12-09, first public release
 
 HomeCall had a private history before publication; this is the first public release.

@@ -13,8 +13,8 @@ settings:
     # Team ID of your Apple Developer account (not a secret).
     DEVELOPMENT_TEAM: ABCDE12345
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   HomeCallHost:
     type: application
